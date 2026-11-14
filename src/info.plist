@@ -66,7 +66,7 @@
 				<key>scriptfile</key>
 				<string></string>
 				<key>subtext</key>
-				<string>fff &lt;keyword&gt; [depth|-] [up]  (up 0 = ~, ^keyword = exact)</string>
+				<string>fff &lt;keyword&gt; [depth|-] [up]  (up 0 = ~, ^keyword = invert mode)</string>
 				<key>title</key>
 				<string>Search Finder folder</string>
 				<key>type</key>
@@ -102,13 +102,13 @@
 
 Usage: fff &lt;keyword&gt; [depth|-] [up]
 
-1. keyword (required): one word. Start with ^ for a stricter (exact) match.
+1. keyword (required): one word. Start with ^ to invert the search mode set in the workflow configuration (default: loose/fuzzy).
 2. depth (optional): a number, or - to keep the default --max-depth.
 3. up (optional): a number of dirs to go up from the Finder dir. 0 means ~.
 
 Examples:
 - fff config          match "config", default depth
-- fff ^config         exact match
+- fff ^config         inverted-mode match
 - fff config 3        depth 3
 - fff config 3 2      depth 3, from 2 dirs up
 - fff config - 0      default depth, from ~</string>
@@ -134,6 +134,32 @@ Examples:
 			<string>textfield</string>
 			<key>variable</key>
 			<string>cache_ttl</string>
+		</dict>
+		<dict>
+			<key>config</key>
+			<dict>
+				<key>default</key>
+				<string>loose</string>
+				<key>pairs</key>
+				<array>
+					<array>
+						<string>Loose (fuzzy match)</string>
+						<string>loose</string>
+					</array>
+					<array>
+						<string>Strict (exact match)</string>
+						<string>strict</string>
+					</array>
+				</array>
+			</dict>
+			<key>description</key>
+			<string>How a keyword matches file and folder names: loose uses fzf fuzzy matching, strict uses fzf --exact (no fuzzy gaps). Prefix the keyword with ^ to temporarily flip the configured mode.</string>
+			<key>label</key>
+			<string>Search mode</string>
+			<key>type</key>
+			<string>popupbutton</string>
+			<key>variable</key>
+			<string>search_mode</string>
 		</dict>
 	</array>
 	<key>uidata</key>

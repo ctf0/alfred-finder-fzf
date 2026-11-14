@@ -34,6 +34,14 @@ const CACHE_TTL_MS = resolveCacheTtlMs();
 const CACHE_MAX_STALE_MS = Math.max(Math.max(CACHE_TTL_MS * 12, CACHE_TTL_MS + 5_000), 30_000);
 const LOADING_ICON = path.join(__dirname, 'icons', 'loading.icns');
 
+function resolveSearchMode() {
+  // Alfred workflow configuration variable (`search_mode`); anything other
+  // than "strict" (or a blank/unset value) falls back to loose fuzzy matching.
+  return process.env.search_mode === 'strict' ? 'strict' : 'loose';
+}
+
+const SEARCH_MODE = resolveSearchMode();
+
 function getUserShell() {
   return process.env.SHELL || os.userInfo().shell || '/bin/sh';
 }
@@ -116,9 +124,12 @@ function compareDirectoryFirst(left, right) {
 }
 
 function filterWithFzf(root, query, depth) {
-  // A leading `^` asks for a stricter match: fzf --exact (no fuzzy gaps).
-  const exact = query.startsWith('^');
-  if (exact) query = query.slice(1);
+  // The configured search mode decides the match style: "strict" uses
+  // fzf --exact (no fuzzy gaps), "loose" (default) uses fuzzy. A leading `^`
+  // inverts it for this query.
+  const inverted = query.startsWith('^');
+  if (inverted) query = query.slice(1);
+  const exact = inverted ? SEARCH_MODE !== 'strict' : SEARCH_MODE === 'strict';
   return new Promise((resolve, reject) => {
     const shell = getUserShell();
     const shellLines = buildShellLines(depth, shell, exact);

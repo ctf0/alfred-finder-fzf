@@ -1,62 +1,122 @@
-# Finder Search for Alfred
+# Finder Search
 
-Type `fff` in Alfred.
+Finder+fzf search for Alfred and Raycast.
 
-## How It Works
+## Alfred
 
-alfred spawn a terminal call through Node.js "because fzf cant run outside a terminal" which asks your normal login shell environment for the `FZF_DEFAULT_COMMAND` command, passes its output through `fzf --filter` for matching/ranking, and returns the results as Alfred Script Filter JSON. A loading row is shown while results are computed in a background worker; Alfred reruns automatically when the cache is ready.
+Type `fff` in Alfred to search from the front Finder folder with fzf.
 
-## Requirements
+### Requirements
 
 - Alfred with Powerpack (workflows enabled)
-- Node.js available via `/usr/bin/env node`
-- `fzf` available from your normal interactive/login shell environment
+- Node.js on `/usr/bin/env node`
+- `fzf` available in your login shell environment
 
-## Usage
+### Usage
 
-1. Open a Finder window at the folder you want to search.
-2. Open Alfred and type `fff` followed by a keyword and optional options.
+1. Open a Finder window at the folder to search.
+2. Type `fff <keyword> [depth|-] [up]` in Alfred.
 3. Select a result and press Enter.
 
-### Query options
+- `keyword`: search text. Prefix with `^` to invert the configured **Search mode**.
+- `depth`: number, or `-` to keep the `FZF_DEFAULT_COMMAND` default.
+- `up`: number of folders to go up from the Finder folder. `0` starts from `~`.
 
-The query is positional: `fff <keyword> [depth|-] [up]`.
+Examples:
 
-1. **keyword** (required): the search text, one word. Start it with `^` to invert the configured **Search mode** for this query (see "Behavior" below).
-2. **depth** (optional): a number, or `-` to keep the default. Your `FZF_DEFAULT_COMMAND` (typically `fd --max-depth 1 ...`) gets its `--max-depth N` replaced with this number, without a change to your shell config.
-3. **up** (optional): a number. How many dirs to go up from the Finder dir before the search. `0` means start from `~`. If the number is more than the dir levels, the search starts from `/`.
+- `fff config` searches the top level for `config`
+- `fff config 3` searches up to 3 levels deep
+- `fff config 3 2` searches depth 3 from 2 folders up
+- `fff config - 1` uses the default depth from the parent folder
+- `fff config x` shows an error
 
-To set **up** without a depth, put `-` in the depth slot. Any other value in the depth or up slot shows an error in Alfred.
+### Install
 
-| Typed in Alfred  | What happens                                       |
-| ---------------- | -------------------------------------------------- |
-| `fff`            | All top-level items (default depth)                |
-| `fff config`     | Top-level items matching "config"                  |
-| `fff ^config`    | Same, but with the inverted search mode          |
-| `fff config 3`   | Items matching "config" up to 3 levels deep        |
-| `fff config 3 2` | Depth 3, search from 2 dirs above the Finder dir   |
-| `fff config - 1` | Default depth, search from the parent dir          |
-| `fff config - 0` | Default depth, search from `~`                     |
-| `fff config x`   | Error: depth must be a number or `-`               |
+Import `alfred/Finder-fzf-Search.alfredworkflow` into Alfred.
 
-## Behavior
+### Build
 
-- **Search root**: Front Finder window, or Desktop if no Finder window is open. The **up** option moves the root up from there (or to `~` with `0`).
-- **Hidden files**: Included when your `FZF_DEFAULT_COMMAND` includes them (the default `fd --hidden` does).
-- **Directories**: Shown as selectable results, sorted before files.
-- **Loading indicator**: A "Searching..." row appears while the background worker runs; Alfred reruns with cached results.
-- **Caching** (stale-while-revalidate): The list is cached and served instantly while it is fresh — under `Cache duration (seconds)` in the workflow settings ([Configure Workflow] in Alfred, blank/invalid fall back to 60). Older entries are still served immediately, refreshed by a background re-scan, and the list updates once the fresh results land. Beyond the stale window (roughly 12× the TTL, minimum 30s) stale entries are dropped and a loading state is shown. Set to `0` to disable caching entirely. Cache version is checked to avoid stale entries.
-- **Search mode**: How a keyword matches names, set under `Search mode` in the workflow settings ([Configure Workflow] in Alfred). `Loose` (default) uses fzf fuzzy matching; `Strict` uses `fzf --exact` (no fuzzy gaps). Prefix the keyword with `^` to flip the configured mode for that query.
-- **No Terminal**: Everything happens in the background — no window pops up.
+From the repo root:
 
-## Install
+```sh
+make alfred-build
+```
 
-Import `Finder-fzf-Search.alfredworkflow` into Alfred (double-click or drag into Alfred Preferences → Workflows).
+Output: `alfred/Finder-fzf-Search.alfredworkflow`.
 
-## Build from source
+Or manually:
 
-- clone repo
-- run
-    ```bash
-    cd path/to/alfred-finder-fzf/src && zip -r ../Finder-fzf-Search.alfredworkflow . -x "*.DS_Store" -x ".*" -x ".*/"
-    ```
+```sh
+cd alfred/src && zip -r ../Finder-fzf-Search.alfredworkflow . -x "*.DS_Store" -x ".*" -x ".*/"
+```
+
+## Raycast
+
+One Raycast command that browses the current Finder folder, filters files as you type, searches deeper with fzf, previews files, and manages results.
+
+### Requirements
+
+- macOS and Raycast
+- `fzf` from your login shell: `brew install fzf`
+- `fd` optional: `brew install fd`. Used for browsing and as search fallback, then `find`.
+
+The extension sources your shell rc file so `FZF_DEFAULT_COMMAND` resolves like in a terminal.
+
+### Install
+
+```sh
+cd raycast
+mkdir -p assets
+cp ../alfred/src/icon.png assets/icon.png
+npm install
+npm run dev
+```
+
+Raycast loads the command as **Finder Search**. Assign an alias (`fff`) or a hotkey in Raycast settings.
+
+### Build
+
+```sh
+cd raycast
+npm run build
+```
+
+Or from the repo root: `make raycast-build`.
+
+### Usage
+
+Folders come before files. `.DS_Store` is excluded. Row titles stay short; the selected item's path is shown in the bottom bar. Broken symlinks show a red warning icon.
+
+- Empty search bar: browse the current folder.
+- Plain query: filters loaded rows instantly in memory.
+- Numeric depth prefix (`3:query`): lists to depth 3 and ranks with fzf.
+
+**Scope:** Finder (selection or front window, falling back to Home), Home, or Everything (`/`, best effort).
+
+**Query syntax:**
+
+- `report` filters loaded rows: fuzzy, or exact when Search Mode is strict.
+- `^report` inverts Search Mode for this query.
+- `3:report` lists up to depth 3, then ranks with fzf.
+- `\3:2` searches for the literal text `3:2`.
+- `3:` shows loaded rows; depth applies once text follows.
+
+Depth flags in `FZF_DEFAULT_COMMAND` are rewritten for the requested depth. If the command has no depth flag, it runs unchanged with a notice.
+
+**Keys:**
+
+- **Enter** opens a file, opens a folder in Finder, or goes up on `..`.
+- **Tab** drills into a folder.
+- **⌘Enter** reveals a file in Finder.
+- **⌥⌘P** toggles the preview panel.
+- **⌘R** clears the cache and reloads.
+
+`..` is always first except at `/`.
+
+**Preview:** shows text (first 64 KB or 400 lines), common images, or file metadata for the selected item. Toggle with **⌥⌘P** or the action; the **Preview Default State** preference sets whether it starts visible.
+
+**Actions:** Open, Open in Finder, Show in Finder, Open With, Quick Look, Copy, Copy Path, Copy Name, Move to Trash, Rename, New Folder, New File, Go Up, Refresh, Reveal in Terminal, Show/Hide Preview, and Configure Custom Commands.
+
+**Custom commands:** configure from the **Custom Commands** command or **Configure Custom Commands…** in the action panel. Each has a title and shell command, e.g. title `Open in VS Code`, command `code {path}`. `{path}`, `{name}`, and `{dir}` are shell-quoted before running. `FINDER_SEARCH_PATH`, `FINDER_SEARCH_NAME`, and `FINDER_SEARCH_DIR` are also set. Commands run through your login shell in the item's folder and are stored in Raycast LocalStorage.
+
+**Caching:** listings stay in memory for the session only (default 60 s, configurable). ⌘R and file operations clear the cache. There is no disk cache.

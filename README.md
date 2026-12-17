@@ -105,15 +105,15 @@ Depth flags in `FZF_DEFAULT_COMMAND` are rewritten for the requested depth. If t
 
 **Keys:**
 
-- **Enter** opens a file, opens a folder in Finder, or goes up on `..`.
-- **Tab** drills into a folder.
-- **⌘Enter** reveals a file in Finder.
+- **Enter** drills into a folder, opens a file, or goes up on `..`.
+- **Tab** drills into a folder (in path mode it appends the selected entry instead).
+- **⌘Enter** opens the selection with another app.
 - **⌥⌘P** toggles the preview panel.
 - **⌘R** clears the cache and reloads.
 
 `..` is always first except at `/`.
 
-**Preview:** shows text (first 64 KB or 400 lines), common images, or file metadata for the selected item. Toggle with **⌥⌘P** or the action; the **Preview Default State** preference sets whether it starts visible.
+**Preview:** shows text (first 64 KB or 400 lines), common images, or file metadata for the selected item. Toggle with **⌥⌘P** or the action; the **Show Preview Panel** preference sets whether it starts visible.
 
 **Actions:** Open, Open in Finder, Show in Finder, Open With, Quick Look, Copy, Copy Path, Copy Name, Move to Trash, Rename, New Folder, New File, Go Up, Refresh, Reveal in Terminal, Show/Hide Preview, and Configure Custom Commands.
 

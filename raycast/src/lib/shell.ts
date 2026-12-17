@@ -333,11 +333,17 @@ export function buildListingCommand(options: {
   hasFd: boolean;
   depthMode: DepthMode;
   depth: number | null;
+  /** Adds --no-ignore to the generated fd command unless built-in ignore files are respected. A configured FZF_DEFAULT_COMMAND runs unchanged. */
+  respectIgnoreFiles?: boolean;
 }): ListingCommand {
+  const ignoreFlag = options.respectIgnoreFiles ? "" : " --no-ignore";
   const configured = options.defaultCommand.trim();
   if (configured === "") {
     if (options.hasFd) {
-      const command = options.depthMode === "set" ? `fd --hidden --max-depth ${options.depth}` : "fd --hidden";
+      const command =
+        options.depthMode === "set"
+          ? `fd --hidden${ignoreFlag} --max-depth ${options.depth}`
+          : `fd --hidden${ignoreFlag}`;
       return { command, depthApplied: true, usedFallback: true };
     }
     const command =
@@ -357,14 +363,22 @@ export function buildListingScript(shellPath: string): string {
   return [rc, 'cd -- "$1" || exit 1', 'eval "$FFF_CMD"'].filter(Boolean).join("\n");
 }
 
-export function buildBrowseScript(shellPath: string): string {
+/** Builds fd listing args: hidden always, an optional depth cap, and built-in ignore files honored only on request. */
+export function buildFdArgs(depth: number | null, respectIgnoreFiles?: boolean): string[] {
+  const args = depth === null ? ["--hidden"] : ["--hidden", "--max-depth", String(depth)];
+  if (!respectIgnoreFiles) args.push("--no-ignore");
+  return args;
+}
+
+export function buildBrowseScript(shellPath: string, respectIgnoreFiles?: boolean): string {
+  const ignoreFlag = respectIgnoreFiles ? "" : " --no-ignore";
   const rc = rcLine(shellPath);
   if (isFishShell(shellPath)) {
     return [
       rc,
       'cd -- "$argv[1]"; or exit 1',
       "if command -v fd >/dev/null 2>&1",
-      "  fd --hidden --max-depth 1 .",
+      `  fd --hidden${ignoreFlag} --max-depth 1 .`,
       "else",
       "  find . -maxdepth 1 -mindepth 1",
       "end",
@@ -376,7 +390,7 @@ export function buildBrowseScript(shellPath: string): string {
     rc,
     'cd -- "$1" || exit 1',
     "if command -v fd >/dev/null 2>&1; then",
-    "  fd --hidden --max-depth 1 .",
+    `  fd --hidden${ignoreFlag} --max-depth 1 .`,
     "else",
     "  find . -maxdepth 1 -mindepth 1",
     "fi",
@@ -421,12 +435,13 @@ export async function runFdListing(options: {
   root: string;
   /** Null lists every depth. */
   depth: number | null;
+  respectIgnoreFiles?: boolean;
   timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<ListingResult> {
   const result = await runCommand({
     file: options.fdPath,
-    args: options.depth === null ? ["--hidden"] : ["--hidden", "--max-depth", String(options.depth)],
+    args: buildFdArgs(options.depth, options.respectIgnoreFiles),
     cwd: options.root,
     timeoutMs: options.timeoutMs ?? DEFAULT_LISTING_TIMEOUT_MS,
     maxLines: MAX_LISTING_LINES,
@@ -440,14 +455,16 @@ export async function runBrowse(options: {
   shellPath: string;
   fdPath?: string;
   root: string;
+  respectIgnoreFiles?: boolean;
   timeoutMs?: number;
   signal?: AbortSignal;
 }): Promise<ListingResult> {
+  const fdArgs = [...buildFdArgs(1, options.respectIgnoreFiles), "."];
   const result = await runCommand({
     file: options.fdPath || options.shellPath,
     args: options.fdPath
-      ? ["--hidden", "--max-depth", "1", "."]
-      : shellArgs(options.shellPath, buildBrowseScript(options.shellPath), options.root),
+      ? fdArgs
+      : shellArgs(options.shellPath, buildBrowseScript(options.shellPath, options.respectIgnoreFiles), options.root),
     cwd: options.fdPath ? options.root : undefined,
     timeoutMs: options.timeoutMs ?? DEFAULT_LISTING_TIMEOUT_MS,
     maxLines: MAX_LISTING_LINES,

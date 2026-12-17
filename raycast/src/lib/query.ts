@@ -1,3 +1,5 @@
+import path from "node:path";
+
 export type SearchMode = "loose" | "strict";
 
 export type DepthMode = "default" | "set" | "any";
@@ -81,6 +83,29 @@ export function usesExactMatch(mode: SearchMode, invert: boolean): boolean {
   return invert ? mode !== "strict" : mode === "strict";
 }
 
+/**
+ * A query starting with "~" or "/" is a path hint, not a search: the view stops filtering and,
+ * on Enter, opens the expanded path and lists its items. "~" alone is the home folder, "/" alone
+ * the filesystem root, so the old scope shortcuts survive as special cases. "~name" is NOT
+ * expanded — tilde expansion needs "~/" like the shell.
+ */
+export function parsePathPrefix(text: string): string | null {
+  if (text.startsWith("~") || text.startsWith("/")) return text;
+  return null;
+}
+
+/** Expands a path-hint query to an absolute path: "~" and "~/..." against the home folder, the rest as-is. */
+export function expandPathHint(text: string, home: string): string {
+  if (text === "~") return home;
+  if (text.startsWith("~/")) return path.join(home, text.slice(2));
+  return text;
+}
+
 export function depthCacheKey(parsed: ParsedQuery): string {
   return parsed.depthMode === "set" ? `d${parsed.depth}` : parsed.depthMode;
+}
+
+/** True when the query sets an explicit "N:" depth — the only form eligible for auto-expansion. A bare ":" is already unlimited. */
+export function isDepthLimited(depthMode: DepthMode): boolean {
+  return depthMode === "set";
 }

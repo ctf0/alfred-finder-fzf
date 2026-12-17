@@ -1,6 +1,8 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
+import { createIgnoreMatcher, loadIgnoreRules } from "./ignore";
+
 export interface EntryStat {
   isDirectory: boolean;
   size: number | null;
@@ -51,15 +53,18 @@ export type SortMode = "name" | "size" | "date";
 /**
  * Sorts already-listed rows for the browse sort menu. `name` keeps the incoming order
  * (folders first, alphabetical). `size` and `date` sort descending and drop unknown values last.
+ * `inverted` flips the direction.
  */
 export function sortRowsByMode<T extends { size: number | null; modifiedAt: number | null }>(
   rows: T[],
   mode: SortMode,
+  inverted = false,
 ): T[] {
-  if (mode === "name") return rows;
+  if (mode === "name") return inverted ? [...rows].reverse() : rows;
+  const dir = inverted ? 1 : -1;
   return [...rows].sort((left, right) => {
-    if (mode === "size") return (right.size ?? -1) - (left.size ?? -1);
-    return (right.modifiedAt ?? -1) - (left.modifiedAt ?? -1);
+    if (mode === "size") return dir * ((left.size ?? -1) - (right.size ?? -1));
+    return dir * ((left.modifiedAt ?? -1) - (right.modifiedAt ?? -1));
   });
 }
 
@@ -176,6 +181,49 @@ export async function pathExists(target: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export interface CompletionEntry {
+  name: string;
+  isDirectory: boolean;
+  size: number | null;
+  modifiedAt: number | null;
+  /** Absolute target of a symlink, from statEntry. Null for anything that is not a symlink. */
+  linkTarget: string | null;
+  /** Set for a symlink whose target cannot be stat'ed. */
+  isBroken?: boolean;
+}
+
+/** Depth-1 entries of a directory for path completion: hidden included, .rayignore applied, folders first. */
+export async function listCompletionEntries(dir: string): Promise<CompletionEntry[]> {
+  const dirents = await fs.readdir(dir, { withFileTypes: true });
+  const rules = await loadIgnoreRules(dir);
+  const ignored = createIgnoreMatcher(rules);
+  const names = dirents.filter((dirent) => dirent.name !== ".DS_Store");
+  // Symlinks always need a stat (their kind comes from the target). Everything else is statted
+  // only for the size/date sort menu — capped so a huge directory cannot freeze the UI; past
+  // the cap those entries carry no size/date and sort as unknown.
+  const statAll = names.length <= 2000;
+  const entries = await mapWithConcurrency(names, 32, async (dirent) => {
+    if (statAll || dirent.isSymbolicLink()) {
+      const stat = await statEntry(path.join(dir, dirent.name));
+      return {
+        name: dirent.name,
+        isDirectory: stat?.isDirectory ?? dirent.isDirectory(),
+        size: stat?.size ?? null,
+        modifiedAt: stat?.modifiedAt ?? null,
+        linkTarget: stat?.linkTarget ?? null,
+        isBroken: stat?.isBroken,
+      };
+    }
+    return { name: dirent.name, isDirectory: dirent.isDirectory(), size: null, modifiedAt: null, linkTarget: null };
+  });
+  return entries
+    .filter((entry) => !ignored(entry.name, entry.isDirectory))
+    .sort((left, right) => {
+      if (left.isDirectory !== right.isDirectory) return left.isDirectory ? -1 : 1;
+      return left.name.localeCompare(right.name, undefined, { sensitivity: "base", numeric: true });
+    });
 }
 
 export async function sameInode(left: string, right: string): Promise<boolean> {

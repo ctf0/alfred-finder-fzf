@@ -13,6 +13,8 @@ interface Prefs {
   cache_ttl: string;
   max_results: string;
   any_depth: string;
+  respect_ignore_files: boolean;
+  auto_expand_depth: boolean;
 }
 
 function positiveInt(value: string, fallback: number): number {
@@ -42,6 +44,8 @@ export default function Command() {
       cacheTtlMs: nonNegativeInt(preferences.cache_ttl, 60) * 1000,
       maxResults: positiveInt(preferences.max_results, 200),
       anyDepth: positiveIntOrNull(preferences.any_depth),
+      respectIgnoreFiles: preferences.respect_ignore_files === true,
+      autoExpandDepth: preferences.auto_expand_depth === true,
     }),
     [preferences],
   );

@@ -13,8 +13,9 @@ export function useCustomCommands() {
       .then((stored) => {
         if (active) setCommands(stored);
       })
-      .catch(() => {
+      .catch((loadError) => {
         // Storage read failure leaves the custom command list empty.
+        console.error("[finder-fzf] could not load custom commands", loadError);
       })
       .finally(() => {
         if (active) setIsLoading(false);

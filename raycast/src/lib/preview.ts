@@ -2,6 +2,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { MatchSpan } from "./content-match";
+
 export const PREVIEW_MAX_BYTES = 64 * 1024;
 export const PREVIEW_MAX_LINES = 400;
 
@@ -97,6 +99,111 @@ export function codeBlockMarkdown(text: string, target: string): string {
   const language = languageForPath(target) ?? "";
   const body = text.endsWith("\n") ? text : `${text}\n`;
   return `${fence}${language}\n${body}${fence}`;
+}
+
+/** Largest file whose matched line is shown in context. Bigger files fall back to the plain preview. */
+export const HIT_CONTEXT_MAX_BYTES = 2 * 1024 * 1024;
+export const HIT_CONTEXT_RADIUS = 6;
+const HIT_CAPTION_CONTEXT = 30;
+
+export interface PreviewHit {
+  /** The matched line as the search row shows it. The caption is built from this, not from the file. */
+  lineText: string;
+  /** 0-based character span of the match in `lineText`. Null when the match is not known. */
+  match: MatchSpan | null;
+}
+
+export interface ContextOptions {
+  /** Lines shown on each side of the hit line. */
+  radius?: number;
+  hit?: PreviewHit | null;
+}
+
+function escapeMarkdown(text: string): string {
+  return text.replace(/([\\`*_[\]<>~|&])/g, "\\$1");
+}
+
+/** Slices `text` without cutting a surrogate pair in half at either edge. */
+function sliceByCodePoint(text: string, from: number, to: number): string {
+  let start = Math.max(0, from);
+  let end = Math.min(text.length, to);
+  const isLow = (index: number) => text.charCodeAt(index) >= 0xdc00 && text.charCodeAt(index) <= 0xdfff;
+  const isHigh = (index: number) => text.charCodeAt(index) >= 0xd800 && text.charCodeAt(index) <= 0xdbff;
+  if (start > 0 && start < text.length && isLow(start) && isHigh(start - 1)) start += 1;
+  if (end > 0 && end < text.length && isHigh(end - 1) && isLow(end)) end -= 1;
+  return text.slice(start, Math.max(start, end));
+}
+
+function hitCaption(line: number, hit: PreviewHit): string {
+  const text = hit.lineText;
+  const start = hit.match?.start ?? 0;
+  const end = hit.match?.end ?? 0;
+  let before = sliceByCodePoint(text, start - HIT_CAPTION_CONTEXT, start);
+  let matched = text.slice(start, end);
+  let after = sliceByCodePoint(text, end, end + HIT_CAPTION_CONTEXT);
+  const left = start - before.length > 0 ? "…" : "";
+  const right = end + after.length < text.length ? "…" : "";
+  // Whitespace inside the bold markers would stop them from rendering.
+  if (matched.trim() === "") {
+    before += matched;
+    matched = "";
+  } else {
+    const trimmed = matched.trim();
+    const leading = matched.length - matched.trimStart().length;
+    before += matched.slice(0, leading);
+    after = matched.slice(leading + trimmed.length) + after;
+    matched = trimmed;
+  }
+  const bold = matched === "" ? "" : `**${escapeMarkdown(matched)}**`;
+  return `Line ${line}: ${left}${escapeMarkdown(before)}${bold}${escapeMarkdown(after)}${right}`;
+}
+
+/** Renders the lines around a 1-based `line` as a code block under a caption. With a hit, the caption bolds the match and the code block gets a line-number gutter with a marker on the hit line. */
+export function contextMarkdown(text: string, line: number, target: string, options: ContextOptions = {}): string {
+  const { radius = HIT_CONTEXT_RADIUS, hit } = options;
+  const normalized = text.replace(/\r\n?/g, "\n");
+  const lines = normalized.split("\n");
+  // A trailing newline leaves one empty element that is not a line of the file.
+  const total = normalized.endsWith("\n") ? lines.length - 1 : lines.length;
+  const first = Math.max(1, line - radius);
+  const last = Math.min(total, line + radius);
+  const excerptLines = lines.slice(first - 1, last);
+  if (hit) {
+    const width = String(last).length;
+    const gutter = excerptLines
+      .map((lineText, index) => {
+        const number = first + index;
+        // The hit line gets a filled arrow and a heavy bar so it stands out in the dimmed gutter.
+        const hitLine = number === line;
+        return `${hitLine ? "▶ " : "  "}${String(number).padStart(width)} ${hitLine ? "┃" : "│"} ${lineText}`;
+      })
+      .join("\n");
+    const caption = hitCaption(line, hit);
+    return `${caption}\n\n${codeBlockMarkdown(gutter, target)}`;
+  }
+  const excerpt = excerptLines.join("\n");
+  return `_Lines ${first}–${last}, match on line ${line}_\n\n${codeBlockMarkdown(excerpt, target)}`;
+}
+
+/** Previews a contents-search hit: the matched line with its neighbours, not the top of the file. */
+export async function readHitContext(
+  target: string,
+  line: number,
+  options: ContextOptions = {},
+): Promise<FilePreviewResult> {
+  try {
+    const stat = await fs.stat(target);
+    if (!stat.isFile() || stat.size > HIT_CONTEXT_MAX_BYTES) return await readFilePreview(target);
+    const bytes = await fs.readFile(target);
+    if (looksBinary(bytes.subarray(0, PREVIEW_MAX_BYTES))) return { kind: "binary" };
+    return {
+      kind: "text",
+      markdown: contextMarkdown(bytes.toString("utf8"), line, target, options),
+      truncated: false,
+    };
+  } catch (error) {
+    return { kind: "error", message: error instanceof Error ? error.message : String(error) };
+  }
 }
 
 export async function readFilePreview(target: string): Promise<FilePreviewResult> {

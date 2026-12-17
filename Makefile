@@ -2,7 +2,7 @@ ALFRED_SRC := alfred/src
 ALFRED_OUT := alfred/Finder-fzf-Search.alfredworkflow
 RAYCAST_DIR := raycast
 
-.PHONY: alfred-build alfred-clean raycast-install raycast-dev raycast-test raycast-typecheck raycast-build raycast-check raycast-fmt
+.PHONY: alfred-build alfred-clean raycast-install raycast-dev raycast-test raycast-typecheck raycast-build raycast-check raycast-fmt raycast-dialog-smoke
 
 alfred-build: alfred-clean
 	cd $(ALFRED_SRC) && zip -r ../$(notdir $(ALFRED_OUT)) . -x "*.DS_Store" -x ".*" -x ".*/"
@@ -30,3 +30,7 @@ raycast-check: raycast-test raycast-typecheck
 
 raycast-fmt: raycast-install
 	cd $(RAYCAST_DIR) && npm run fmt
+
+# Local-only: opens a real NSOpenPanel for manual dialog smoke testing.
+raycast-dialog-smoke:
+	osascript -e 'choose file'

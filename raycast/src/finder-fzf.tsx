@@ -1,9 +1,10 @@
 import { getPreferenceValues } from "@raycast/api";
 import { useEffect, useMemo } from "react";
 
+import { loadContentFlags } from "./content-flags-store";
 import { loadCustomCommands } from "./custom-command-store";
 import { FolderView } from "./folder-view";
-import { refreshShell, setCustomCommands, setShowPreview } from "./lib/app-state";
+import { refreshShell, setContentFlags, setCustomCommands, setShowPreview } from "./lib/app-state";
 import type { Scope, Settings } from "./use-listing";
 
 interface Prefs {
@@ -13,6 +14,9 @@ interface Prefs {
   cache_ttl: string;
   max_results: string;
   any_depth: string;
+  respect_ignore_files: boolean;
+  rg_respect_gitignore: boolean;
+  auto_expand_depth: boolean;
 }
 
 function positiveInt(value: string, fallback: number): number {
@@ -42,6 +46,10 @@ export default function Command() {
       cacheTtlMs: nonNegativeInt(preferences.cache_ttl, 60) * 1000,
       maxResults: positiveInt(preferences.max_results, 200),
       anyDepth: positiveIntOrNull(preferences.any_depth),
+      respectIgnoreFiles: preferences.respect_ignore_files === true,
+      // Unset reads as on: the preference defaults to checked.
+      rgRespectGitignore: preferences.rg_respect_gitignore !== false,
+      autoExpandDepth: preferences.auto_expand_depth === true,
     }),
     [preferences],
   );
@@ -53,6 +61,11 @@ export default function Command() {
       .then((stored) => setCustomCommands(stored))
       .catch(() => {
         // Storage read failure leaves the custom command list empty.
+      });
+    loadContentFlags()
+      .then((flags) => setContentFlags(flags))
+      .catch(() => {
+        // Storage read failure keeps the default contents-search toggles.
       });
   }, [preferences.preview_default]);
 

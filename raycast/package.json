@@ -63,7 +63,7 @@
           "name": "preview_default",
           "type": "dropdown",
           "required": false,
-          "title": "Preview Default State",
+          "title": "Show Preview Panel",
           "description": "Whether the preview panel starts visible. Toggle it in the action panel with Option+Cmd+P.",
           "default": "show",
           "data": [
@@ -103,6 +103,30 @@
           "description": "Max depth for a bare-colon search. Blank runs FZF_DEFAULT_COMMAND unchanged.",
           "placeholder": "fzf defaults",
           "default": ""
+        },
+        {
+          "name": "respect_ignore_files",
+          "type": "checkbox",
+          "required": false,
+          "title": "Respect Ignore Files",
+          "description": "When on, listings also honor .gitignore, .ignore, and .fdignore through fd. When off (default), everything is listed and only .rayignore rules hide paths.",
+          "default": false
+        },
+        {
+          "name": "rg_respect_gitignore",
+          "type": "checkbox",
+          "required": false,
+          "title": "Contents Search: Respect .gitignore",
+          "description": "When on (default), a contents search (?text) skips files that .gitignore, .ignore, and .rgignore exclude. When off, it searches them too. The Use .gitignore action in a result's panel overrides this. .git is never searched.",
+          "default": true
+        },
+        {
+          "name": "auto_expand_depth",
+          "type": "checkbox",
+          "required": false,
+          "title": "Auto-Expand Depth Search",
+          "description": "When a depth search (3:) finds nothing, search again at unlimited depth and mark the results. The expanded pass uses fd or find directly, bypassing FZF_DEFAULT_COMMAND.",
+          "default": false
         }
       ]
     },
@@ -111,6 +135,12 @@
       "title": "Custom Commands",
       "description": "Add, edit, and remove custom actions shown in Finder Search.",
       "mode": "view"
+    },
+    {
+      "name": "go-to-dialog",
+      "title": "Go to Finder Folder in Dialog",
+      "description": "Send the current Finder folder to the front Open/Save dialog.",
+      "mode": "no-view"
     }
   ],
   "dependencies": {

@@ -1,4 +1,7 @@
 import { execFile } from "node:child_process";
+import { homedir } from "node:os";
+
+import { normalizePath, resolveFinderRoot, statEntry } from "./files";
 
 export const FINDER_TIMEOUT_MS = 3_000;
 
@@ -53,14 +56,47 @@ export async function readFinderState(): Promise<FinderState> {
   return parseFinderOutput(await run("/usr/bin/osascript", ["-e", FINDER_SCRIPT], FINDER_TIMEOUT_MS));
 }
 
-export function isAutomationDenied(error: unknown): boolean {
+/** Resolves the front Finder window's folder (or its single selected folder) for the Finder scope. */
+export async function resolveFinderPath(): Promise<string> {
+  const state = await readFinderState();
+  let selectionIsDirectory: boolean | null = null;
+  if (state.selections.length === 1) {
+    const stat = await statEntry(state.selections[0]);
+    selectionIsDirectory = stat?.isDirectory ?? null;
+  }
+  return normalizePath(
+    resolveFinderRoot({
+      windowFolder: state.windowFolder,
+      selections: state.selections,
+      selectionIsDirectory,
+      home: homedir(),
+    }),
+  );
+}
+
+function errorText(error: unknown): string {
   const candidate = error as { message?: string; stderr?: string } | null;
-  const message = [candidate?.message, candidate?.stderr, error instanceof Error ? error.message : String(error)]
+  return [candidate?.message, candidate?.stderr, error instanceof Error ? error.message : String(error)]
     .filter(Boolean)
     .join("\n");
-  return /-1743|Not authorized|not allowed to send Apple events|assistive access|Automation/i.test(message);
+}
+
+export function isAccessibilityDenied(error: unknown): boolean {
+  return /-25211\b|errAEEventNotPermitted|-1002\b|\b1002\b|assistive access|not allowed assistive access|not authorized to send keystrokes/i.test(
+    errorText(error),
+  );
+}
+
+export function isAutomationDenied(error: unknown): boolean {
+  const text = errorText(error);
+  if (isAccessibilityDenied(error)) return false;
+  return /-1743\b|not allowed to send Apple events|not authorized to send Apple events|Automation/i.test(text);
 }
 
 export async function openAutomationSettings(): Promise<void> {
   await run("open", ["x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"]);
+}
+
+export async function openAccessibilitySettings(): Promise<void> {
+  await run("open", ["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]);
 }

@@ -3,7 +3,13 @@ import path from "node:path";
 import { useEffect, useState } from "react";
 
 import { formatBytes } from "./lib/files";
-import { PREVIEW_MAX_BYTES, PREVIEW_MAX_LINES, readFilePreview, type FilePreviewResult } from "./lib/preview";
+import {
+  PREVIEW_MAX_BYTES,
+  PREVIEW_MAX_LINES,
+  readFilePreview,
+  readHitContext,
+  type FilePreviewResult,
+} from "./lib/preview";
 import type { Row } from "./use-listing";
 
 function kindLabel(row: Row): string {
@@ -39,6 +45,7 @@ function previewMetadata(row: Row, result: FilePreviewResult | null) {
     <List.Item.Detail.Metadata>
       <List.Item.Detail.Metadata.Label title="Path" text={row.path} />
       <List.Item.Detail.Metadata.Label title="Kind" text={kindLabel(row)} />
+      {row.line !== null && <List.Item.Detail.Metadata.Label title="Line" text={String(row.line)} />}
       {row.size !== null && <List.Item.Detail.Metadata.Label title="Size" text={formatBytes(row.size)} />}
       {result?.kind === "text" && result.truncated && (
         <List.Item.Detail.Metadata.Label title="Preview" text="Truncated" />
@@ -59,7 +66,11 @@ export function FilePreview(props: { row: Row; active: boolean }) {
     }
     let cancelled = false;
     setIsLoading(true);
-    void readFilePreview(row.path).then((result) => {
+    const { matchStart, matchEnd } = row;
+    const match = matchStart !== null && matchEnd !== null ? { start: matchStart, end: matchEnd } : null;
+    const hit = row.lineText === null ? null : { lineText: row.lineText, match };
+    const reading = row.line === null ? readFilePreview(row.path) : readHitContext(row.path, row.line, { hit });
+    void reading.then((result) => {
       if (cancelled) return;
       setPreview(result);
       setIsLoading(false);

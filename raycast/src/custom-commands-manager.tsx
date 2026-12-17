@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Form, Icon, List, Toast, showToast, useNavigation } from "@raycast/api";
 import { useEffect, useState } from "react";
 
-import { validateCustomCommand, type CustomCommand } from "./lib/custom-commands";
+import { missingDefaultCommands, validateCustomCommand, type CustomCommand } from "./lib/custom-commands";
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -39,6 +39,24 @@ export function CustomCommandsManager(props: {
     }
   };
 
+  // Adds back only the defaults whose title is missing, so edited or custom entries are never overwritten.
+  const missingDefaults = missingDefaultCommands(items);
+  const restore = async () => {
+    try {
+      await persist([...items, ...missingDefaults], `Restored ${missingDefaults.length} Default Command(s)`);
+    } catch (error) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: "Could not restore default commands",
+        message: messageOf(error),
+      });
+    }
+  };
+  const restoreAction = () =>
+    missingDefaults.length === 0 ? null : (
+      <Action title="Restore Default Commands" icon={Icon.ArrowClockwise} onAction={() => void restore()} />
+    );
+
   const addAction = () => (
     <Action.Push
       title="Add Custom Command"
@@ -60,8 +78,13 @@ export function CustomCommandsManager(props: {
         <List.EmptyView
           icon={Icon.Terminal}
           title="No custom commands"
-          description="Add a title and shell command. They appear in Finder Search's action panel."
-          actions={<ActionPanel>{addAction()}</ActionPanel>}
+          description="Add a title and shell command, or press Enter to restore the defaults. They appear in Finder Search's action panel."
+          actions={
+            <ActionPanel>
+              {restoreAction()}
+              {addAction()}
+            </ActionPanel>
+          }
         />
       ) : (
         items.map((item, index) => (
@@ -90,6 +113,7 @@ export function CustomCommandsManager(props: {
                   }
                 />
                 {addAction()}
+                {restoreAction()}
                 <Action
                   title="Delete Custom Command"
                   icon={Icon.Trash}
@@ -176,7 +200,7 @@ function CustomCommandForm(props: {
       />
       <Form.Description
         title="Placeholders"
-        text="{path}, {name}, and {dir} are shell-quoted before the command runs. FINDER_SEARCH_PATH, FINDER_SEARCH_NAME, and FINDER_SEARCH_DIR are also set. The command runs in the item's folder through your login shell."
+        text="{path}, {name}, {dir}, {line}, {column}, and {location} are shell-quoted before the command runs. {line} and {column} locate a contents search hit (?text) and are empty for other rows. {location} is the path, or path:line:column for a hit, so `code -g {location}` opens at the match. FINDER_SEARCH_PATH, FINDER_SEARCH_NAME, FINDER_SEARCH_DIR, FINDER_SEARCH_LINE, and FINDER_SEARCH_COLUMN are also set. The command runs in the item's folder through your login shell."
       />
     </Form>
   );

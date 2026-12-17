@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 
+import { DEFAULT_CONTENT_FLAGS, type ContentFlags } from "./content-flags";
 import type { CustomCommand } from "./custom-commands";
 import { resolveShellContext, resolveShellPath, type ShellContext } from "./shell";
 
@@ -7,12 +8,14 @@ export interface AppState {
   shell: ShellContext | null;
   customCommands: CustomCommand[];
   showPreview: boolean;
+  contentFlags: ContentFlags;
 }
 
 let state: AppState = {
   shell: null,
   customCommands: [],
   showPreview: true,
+  contentFlags: DEFAULT_CONTENT_FLAGS,
 };
 
 const listeners = new Set<() => void>();
@@ -61,7 +64,7 @@ export function refreshShell(force = false): Promise<void> {
       update({ shell: context });
     })
     .catch(() => {
-      update({ shell: { shellPath, fzfPath: "", fdPath: "", defaultCommand: "", hasFd: false } });
+      update({ shell: { shellPath, fzfPath: "", fdPath: "", rgPath: "", defaultCommand: "", hasFd: false } });
     })
     .finally(() => {
       shellProbe = null;
@@ -75,6 +78,19 @@ export function setShowPreview(next: boolean): void {
 
 export function setCustomCommands(next: CustomCommand[]): void {
   update({ customCommands: next });
+}
+
+export function setContentFlags(next: ContentFlags): void {
+  update({ contentFlags: next });
+}
+
+/** Updates the contents-search toggles for every view at once, then saves them. */
+export async function setContentFlagsPersisted(
+  next: ContentFlags,
+  persist: (flags: ContentFlags) => Promise<void>,
+): Promise<void> {
+  setContentFlags(next);
+  await persist(next);
 }
 
 /** Persists custom commands through the existing storage layer, then pushes the new list to every subscribed view. */

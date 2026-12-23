@@ -7,14 +7,7 @@ import { ListingCache, type Listing } from "./lib/cache";
 import { refreshShell, useAppState } from "./lib/app-state";
 import { filterRows } from "./lib/filter";
 import { isAutomationDenied, resolveFinderPath } from "./lib/finder";
-import {
-  mapWithConcurrency,
-  normalizePath,
-  relativePath,
-  sortBrowseEntries,
-  statEntry,
-  type NamedEntry,
-} from "./lib/files";
+import { mapWithConcurrency, relativePath, sortBrowseEntries, statEntry, type NamedEntry } from "./lib/files";
 import { effectiveGitignore } from "./lib/content-flags";
 import { expandWordSpan } from "./lib/content-match";
 import {

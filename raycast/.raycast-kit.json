@@ -1,0 +1,19 @@
+{
+  "kit": "nogit",
+  "extDir": "raycast",
+  "files": {
+    ".prettierrc.json": "aea6f95170cc8f005f045182274aec91b89afc42d6047bdd1f501b6e0d39bb0b",
+    ".prettierignore": "463189b1f909ce6702108830a3385559d0a768fce884e6c84d94e28fef9a019e",
+    ".swift-format": "ab94d0cec9f21abd7c6f2ffbb9424d36aaacd175b4674f283a5ca0827830d40f",
+    ".editorconfig": "a04e6e95ccd5f31786d1d766fd80a702f632dabad0b7dad093d02ae16d3c791d",
+    ".node-version": "20d2add851bf39edcc6b5e830930f962db7e19dffa2cab8610eed551eda6c302",
+    "tsconfig.json": "f1cb9258b005a86350a00acfa4ea9d88f08a62b03ef8de211f1c0de6b1983629",
+    "eslint.config.js": "bb99affcffe172bcb9c10b874640130175bea058f656cce717b02501a71bc75d",
+    ".raycast-kit/raycast.mk": "efe4511753bc15ef88a0520c9f56ee8e23024cf19cb1a9d4dc656de4ad179e91",
+    ".raycast-kit/swift.mk": "0bb749533d92dff9e1db1fc713070c5d6fe88188d48c5dec710972f9430bd672"
+  },
+  "hook": {
+    "path": ".githooks/pre-commit",
+    "sha256": "35289e52bb65eaa042538c23aeb330f31b8f94dc1d70e582507fcead40c0da2e"
+  }
+}

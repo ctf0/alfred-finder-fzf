@@ -5,13 +5,9 @@
   "description": "Browse the current Finder folder grouped by kind, filter it as you type, or search deeper with fzf.",
   "icon": "icon.png",
   "author": "ctf0",
-  "categories": [
-    "Productivity"
-  ],
+  "categories": ["Productivity"],
   "license": "MIT",
-  "platforms": [
-    "macOS"
-  ],
+  "platforms": ["macOS"],
   "commands": [
     {
       "name": "finder-fzf",
@@ -109,6 +105,7 @@
           "type": "checkbox",
           "required": false,
           "title": "Respect Ignore Files",
+          "label": "Honor .gitignore, .ignore and .fdignore in listings",
           "description": "When on, listings also honor .gitignore, .ignore, and .fdignore through fd. When off (default), everything is listed and only .rayignore rules hide paths.",
           "default": false
         },
@@ -117,6 +114,7 @@
           "type": "checkbox",
           "required": false,
           "title": "Contents Search: Respect .gitignore",
+          "label": "Skip files that ignore files exclude",
           "description": "When on (default), a contents search (?text) skips files that .gitignore, .ignore, and .rgignore exclude. When off, it searches them too. The Use .gitignore action in a result's panel overrides this. .git is never searched.",
           "default": true
         },
@@ -125,6 +123,7 @@
           "type": "checkbox",
           "required": false,
           "title": "Auto-Expand Depth Search",
+          "label": "Search at unlimited depth when a depth search finds nothing",
           "description": "When a depth search (3:) finds nothing, search again at unlimited depth and mark the results. The expanded pass uses fd or find directly, bypassing FZF_DEFAULT_COMMAND.",
           "default": false
         }
@@ -144,30 +143,34 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^2.16.2",
+    "@raycast/api": "^2.18.1",
     "react": "^19.3.1"
   },
   "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
     "@types/node": "^26.6.12",
-    "@types/react": "^19.3.3",
-    "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "@types/react": "19.3.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
   },
   "scripts": {
-    "dev": "ray develop",
-    "build": "ray build",
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test __tests__/*.test.ts",
-    "fmt": "prettier --write .",
-    "fmt:check": "prettier --check ."
-  },
-  "prettier": {
-    "printWidth": 120,
-    "singleQuote": false,
-    "semi": true,
-    "trailingComma": "all",
-    "tabWidth": 2
+    "dev": "make dev",
+    "build": "make build",
+    "typecheck": "make typecheck",
+    "test": "make test",
+    "lint": "make lint",
+    "lint:store": "make lint-store",
+    "fmt": "make fmt",
+    "fmt:check": "make fmt-check",
+    "check": "make check",
+    "import": "make import",
+    "swift:build": "make swift-build",
+    "swift:test": "make swift-test",
+    "swift:fmt": "make swift-fmt",
+    "swift:lint": "make swift-lint",
+    "clean": "make clean"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

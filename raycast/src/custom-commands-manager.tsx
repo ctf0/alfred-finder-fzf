@@ -1,4 +1,4 @@
-import { Action, ActionPanel, Form, Icon, List, Toast, showToast, useNavigation } from "@raycast/api";
+import { Action, ActionPanel, Form, Icon, Keyboard, List, Toast, showToast, useNavigation } from "@raycast/api";
 import { useEffect, useState } from "react";
 
 import { missingDefaultCommands, validateCustomCommand, type CustomCommand } from "./lib/custom-commands";
@@ -61,7 +61,7 @@ export function CustomCommandsManager(props: {
     <Action.Push
       title="Add Custom Command"
       icon={Icon.Plus}
-      shortcut={{ modifiers: ["cmd"], key: "n" }}
+      shortcut={Keyboard.Shortcut.Common.New}
       target={
         <CustomCommandForm
           navigationTitle="Add Custom Command"

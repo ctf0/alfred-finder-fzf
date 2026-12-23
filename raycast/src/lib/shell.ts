@@ -97,7 +97,6 @@ export function runCommand(options: CommandOptions): Promise<CommandResult> {
     let timedOut = false;
     let truncated = false;
     let settled = false;
-    let timer: NodeJS.Timeout | undefined;
 
     const finish = (action: () => void) => {
       if (settled) return;
@@ -112,7 +111,7 @@ export function runCommand(options: CommandOptions): Promise<CommandResult> {
     };
     signal?.addEventListener("abort", onAbort, { once: true });
 
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       timedOut = true;
       killProcessGroup(child);
     }, timeoutMs);
@@ -542,7 +541,6 @@ export function runShellAction(options: {
 
     let stderr = "";
     let settled = false;
-    let timer: NodeJS.Timeout | undefined;
     const settle = (action: () => void) => {
       if (settled) return;
       settled = true;
@@ -562,7 +560,7 @@ export function runShellAction(options: {
         else reject(new Error(shellActionFailure(stderr, code)));
       }),
     );
-    timer = setTimeout(
+    const timer = setTimeout(
       () =>
         settle(() => {
           child.unref();
@@ -575,10 +573,14 @@ export function runShellAction(options: {
 }
 
 export function stripTerminalNoise(value: string): string {
-  return value
-    .replace(/\u001B\][^\u0007]*(?:\u0007|\u001B\\)/g, "")
-    .replace(/\u001B\[[0-?]*[ -/]*[@-~]/g, "")
-    .replace(/\r/g, "");
+  return (
+    value
+      // eslint-disable-next-line no-control-regex -- strips ANSI OSC escape sequences
+      .replace(/\u001B\][^\u0007]*(?:\u0007|\u001B\\)/g, "")
+      // eslint-disable-next-line no-control-regex -- strips ANSI CSI escape sequences
+      .replace(/\u001B\[[0-?]*[ -/]*[@-~]/g, "")
+      .replace(/\r/g, "")
+  );
 }
 
 export function parseListingOutput(raw: string): string[] {
@@ -684,7 +686,9 @@ export interface RgHit {
 /** Longest line kept, in characters. rg's `--max-columns` has no effect under `--json`. */
 export const RG_LINE_MAX_CHARS = 300;
 
+/* eslint-disable no-irregular-whitespace -- the next comment deliberately contains the literal U+2028/U+2029 characters it describes */
 /* Records are split on \n only: a JSON record can hold the Unicode line separators ( " and " ) */
+/* eslint-enable no-irregular-whitespace */
 function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)

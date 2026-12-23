@@ -1,0 +1,11 @@
+node_modules
+.raycast-build
+raycast-env.d.ts
+.build
+assets
+test/fixtures/**
+package-lock.json
+# npm rewrites package.json in its own layout on every install; prettier would flag it each time
+package.json
+.raycast-kit
+.raycast-kit.json

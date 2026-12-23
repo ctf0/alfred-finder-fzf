@@ -29,6 +29,7 @@ export type OsascriptRunner = (args: string[], timeoutMs: number) => Promise<Osa
 
 export const DIALOG_TIMEOUT_MS = 10_000;
 const DETECT_TIMEOUT_MS = 5_000;
+// eslint-disable-next-line no-control-regex -- rejects paths containing control characters
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 export function validateDialogPath(target: string): DialogResult | null {

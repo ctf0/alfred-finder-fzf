@@ -66,23 +66,27 @@ The extension sources your shell rc file so `FZF_DEFAULT_COMMAND` resolves like 
 ### Install
 
 ```sh
-cd raycast
-mkdir -p assets
-cp ../alfred/src/icon.png assets/icon.png
-npm install
-npm run dev
+mkdir -p raycast/assets
+cp alfred/src/icon.png raycast/assets/icon.png
+make raycast-install
+make raycast-dev
 ```
 
 Raycast loads the command as **Finder Search**. Assign an alias (`fff`) or a hotkey in Raycast settings.
 
-### Build
+### Develop
 
-```sh
-cd raycast
-npm run build
-```
+Run these from the repo root as `make raycast-<target>`, or from `raycast/` as `make <target>` (`npm run <target>` runs the same thing).
 
-Or from the repo root: `make raycast-build`.
+| Target | What it does |
+|---|---|
+| `install` | `npm ci` and the git hooks path |
+| `dev` | `ray develop` |
+| `import` | Builds the extension into Raycast and exits |
+| `check` | Format check, typecheck, lint, tests and a build. `FAST=1` skips the build |
+| `lint-store` | Full `ray lint`. Run it before publishing |
+
+Other targets: `build`, `fmt`, `fmt-check`, `typecheck`, `lint`, `test`, `clean`. The shared tooling lives in `raycast/.raycast-kit/` (managed by `raycast-kit/sync`, do not edit).
 
 ### Usage
 

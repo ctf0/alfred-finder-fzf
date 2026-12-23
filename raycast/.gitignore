@@ -1,2 +1,6 @@
 node_modules
 raycast-env.d.ts
+
+# raycast-kit
+.raycast-build/
+.DS_Store

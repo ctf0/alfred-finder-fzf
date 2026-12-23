@@ -5,6 +5,7 @@ import {
   Color,
   Form,
   Icon,
+  Keyboard,
   List,
   Toast,
   closeMainWindow,
@@ -754,6 +755,7 @@ function ContentToggleActions(props: { toggles: ContentToggles }) {
         onAction={onToggleRegex}
       />
       <Action
+        // eslint-disable-next-line @raycast/prefer-title-case -- ".gitignore" is a file name; keep the dot and case
         title={gitignore ? "Stop Using .gitignore" : "Use .gitignore"}
         icon={gitignore ? Icon.EyeDisabled : Icon.Eye}
         shortcut={{ modifiers: ["opt", "cmd"], key: "g" }}
@@ -952,7 +954,7 @@ function renderEmptyView(props: {
         <ActionPanel>
           {state.searchRoot && <CreateActions target={state.searchRoot} onDone={state.refresh} />}
           <Action
-            title="Go Up"
+            title="Go up"
             icon={Icon.ArrowUp}
             shortcut={{ modifiers: ["cmd"], key: "backspace" }}
             onAction={onGoUp}
@@ -1005,7 +1007,7 @@ function ItemActions(props: {
             <>
               {row.isDirectory ? (
                 <Action
-                  title="Drill In"
+                  title="Drill in"
                   icon={Icon.Folder}
                   shortcut={props.tabDrill ? { modifiers: [], key: "tab" } : undefined}
                   onAction={() => onDrill(row)}
@@ -1100,11 +1102,11 @@ function ItemActions(props: {
           shortcut={{ modifiers: ["opt", "cmd"], key: "p" }}
           onAction={onTogglePreview}
         />
-        <Action title="Go Up" icon={Icon.ArrowUp} shortcut={{ modifiers: ["cmd"], key: "backspace" }} onAction={onUp} />
+        <Action title="Go up" icon={Icon.ArrowUp} shortcut={{ modifiers: ["cmd"], key: "backspace" }} onAction={onUp} />
         <Action
           title="Refresh"
           icon={Icon.ArrowClockwise}
-          shortcut={{ modifiers: ["cmd"], key: "r" }}
+          shortcut={Keyboard.Shortcut.Common.Refresh}
           onAction={onRefresh}
         />
       </ActionPanel.Section>
@@ -1126,7 +1128,7 @@ function CreateActions(props: { target: string; onDone: () => void }) {
       <Action.Push
         title="New File Here"
         icon={Icon.Document}
-        shortcut={{ modifiers: ["cmd"], key: "n" }}
+        shortcut={Keyboard.Shortcut.Common.New}
         target={<NewItemForm kind="file" target={target} onDone={onDone} />}
       />
     </>

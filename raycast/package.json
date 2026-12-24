@@ -101,6 +101,15 @@
           "default": ""
         },
         {
+          "name": "depth_debounce",
+          "type": "textfield",
+          "required": false,
+          "title": "Depth Search Delay (ms)",
+          "description": "How long to wait after you stop typing before a depth search (3:foo, :foo) runs. Lower is faster but starts more searches. 0 runs on every keystroke. Blank or invalid values fall back to 300.",
+          "placeholder": "300",
+          "default": "300"
+        },
+        {
           "name": "respect_ignore_files",
           "type": "checkbox",
           "required": false,
@@ -154,23 +163,6 @@
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3"
-  },
-  "scripts": {
-    "dev": "make dev",
-    "build": "make build",
-    "typecheck": "make typecheck",
-    "test": "make test",
-    "lint": "make lint",
-    "lint:store": "make lint-store",
-    "fmt": "make fmt",
-    "fmt:check": "make fmt-check",
-    "check": "make check",
-    "import": "make import",
-    "swift:build": "make swift-build",
-    "swift:test": "make swift-test",
-    "swift:fmt": "make swift-fmt",
-    "swift:lint": "make swift-lint",
-    "clean": "make clean"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

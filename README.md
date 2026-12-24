@@ -76,7 +76,7 @@ Raycast loads the command as **Finder Search**. Assign an alias (`fff`) or a hot
 
 ### Develop
 
-Run these from the repo root as `make raycast-<target>`, or from `raycast/` as `make <target>` (`npm run <target>` runs the same thing).
+Run these from the repo root as `make raycast-<target>`, or from `raycast/` as `make <target>`.
 
 | Target | What it does |
 |---|---|

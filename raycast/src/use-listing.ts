@@ -24,6 +24,7 @@ import {
   buildListingCommand,
   isAbortError,
   isRgRegexError,
+  MAX_LISTING_LINES,
   parseListingOutput,
   resolveShellPath,
   runBrowse,
@@ -45,6 +46,8 @@ export interface Settings {
   maxResults: number;
   /** Max depth for a bare-colon (":") search. Null runs the listing command unchanged. */
   anyDepth: number | null;
+  /** Quiet time after the last keystroke before a depth search ("3:foo", ":foo") runs. */
+  depthDebounceMs: number;
   /** When true, fd also honors .gitignore, .ignore, and .fdignore. When false (default), fd runs with --no-ignore and only .rayignore rules filter results. */
   respectIgnoreFiles: boolean;
   /** Retries a depth-limited search at unlimited depth when it finds nothing, and flags the rows. */
@@ -305,6 +308,8 @@ export function useListing(options: {
       try {
         const key = `${searchRoot}\u0000browse\u0000${settings.respectIgnoreFiles ? "respect" : "all"}`;
         let canCache = true;
+        // A cut-off listing is never cached, so a cache hit is always complete.
+        let listingTruncated = false;
         const listing = await cache.load(
           key,
           async () => {
@@ -319,7 +324,7 @@ export function useListing(options: {
             if (result.permissionSkipped) {
               notifyRef.current("Some folders were skipped. Grant Full Disk Access to Raycast.");
             }
-            if (result.truncated) notifyRef.current("Listing stopped at 200,000 entries.");
+            listingTruncated = result.truncated;
             if (result.code !== 0 && result.stdout === "" && !result.timedOut) {
               throw new Error(result.stderr.trim() || "Could not list this folder.");
             }
@@ -343,6 +348,10 @@ export function useListing(options: {
           (entry): entry is NamedEntry => entry !== null && !ignored(entry.name, entry.isDirectory),
         );
         const sorted = sortBrowseEntries(present);
+        // Cut-off only matters once there are more items than the list can show.
+        if (listingTruncated && sorted.length > BROWSE_LIMIT) {
+          notifyRef.current(`Listing stopped at ${MAX_LISTING_LINES.toLocaleString("en-US")} entries.`);
+        }
         const visible = sorted.slice(0, BROWSE_LIMIT);
         const nextRows: Row[] = visible.map((entry) => {
           const entryPath = path.join(searchRoot, entry.name);
@@ -387,7 +396,7 @@ export function useListing(options: {
     };
   }, [shell?.shellPath, shell?.fdPath, searchRoot, refreshToken, settings.respectIgnoreFiles]);
 
-  const debouncedQuery = useDebouncedValue(query, 300);
+  const debouncedQuery = useDebouncedValue(query, settings.depthDebounceMs);
   // Plain queries filter loaded rows synchronously; only depth-prefixed queries need a shell scan.
   // A contents query ("?text") never uses the debounce: it runs on Enter. A stale debounced contents
   // query must not outlive an edit that turned the query into a name search either.
@@ -459,6 +468,8 @@ export function useListing(options: {
             ? `${searchRoot}\u0000any\u0000${commandKey}`
             : `${searchRoot}\u0000${depthCacheKey(rawParsed)}\u0000${built.command}`;
           let canCache = true;
+          // A cut-off listing is never cached, so a cache hit is always complete.
+          let listingTruncated = false;
 
           const listing = await cache.load(
             key,
@@ -496,7 +507,7 @@ export function useListing(options: {
               if (result.permissionSkipped) {
                 notifyRef.current("Some folders were skipped. Grant Full Disk Access to Raycast.");
               }
-              if (result.truncated) notifyRef.current("Listing stopped at 200,000 entries.");
+              listingTruncated = result.truncated;
               if (result.code !== 0 && result.stdout === "" && !result.timedOut) {
                 throw new Error(result.stderr.trim() || "The file listing failed.");
               }
@@ -527,10 +538,14 @@ export function useListing(options: {
             notifyRef.current("Search timed out. Narrow the query or switch scope.");
           }
 
-          const matches = fzf.paths
+          const allMatches = fzf.paths
             .filter((match) => path.basename(match) !== ".DS_Store")
-            .filter((match) => !ignored(match.replace(/^\.\//, ""), false))
-            .slice(0, settings.maxResults);
+            .filter((match) => !ignored(match.replace(/^\.\//, ""), false));
+          // Cut-off only matters once matches exceed the result cap: a hit beyond the cut-off could outrank these.
+          if (listingTruncated && allMatches.length > settings.maxResults) {
+            notifyRef.current(`Listing stopped at ${MAX_LISTING_LINES.toLocaleString("en-US")} entries.`);
+          }
+          const matches = allMatches.slice(0, settings.maxResults);
           const stats = await mapWithConcurrency(matches, STAT_CONCURRENCY, (match) => {
             const absolute = path.resolve(searchRoot, match);
             return statEntry(absolute).then((stat) => (stat ? { absolute, stat } : null));

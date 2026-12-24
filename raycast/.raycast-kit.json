@@ -8,8 +8,8 @@
     ".editorconfig": "a04e6e95ccd5f31786d1d766fd80a702f632dabad0b7dad093d02ae16d3c791d",
     ".node-version": "20d2add851bf39edcc6b5e830930f962db7e19dffa2cab8610eed551eda6c302",
     "tsconfig.json": "f1cb9258b005a86350a00acfa4ea9d88f08a62b03ef8de211f1c0de6b1983629",
-    "eslint.config.js": "bb99affcffe172bcb9c10b874640130175bea058f656cce717b02501a71bc75d",
-    ".raycast-kit/raycast.mk": "efe4511753bc15ef88a0520c9f56ee8e23024cf19cb1a9d4dc656de4ad179e91",
+    "eslint.config.js": "0a3be631348bddccac816bc38e640d6b4183c715a2cf032c7b6eb9f34dfa690e",
+    ".raycast-kit/raycast.mk": "f9e9178a9395e309f4cd39ec798b8fdc9a3d2141407e47ec9e7ac2e2b7e385bd",
     ".raycast-kit/swift.mk": "0bb749533d92dff9e1db1fc713070c5d6fe88188d48c5dec710972f9430bd672"
   },
   "hook": {

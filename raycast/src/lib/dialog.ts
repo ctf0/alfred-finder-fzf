@@ -102,54 +102,48 @@ on run argv
 
   try
     set frontName to my waitForNonRaycast(50)
-    if frontName is missing value then
-      set resultCode to "focus-lost"
+    set winIndex to 0
+    if frontName is not missing value then set winIndex to my findDialogWindow(frontName)
+    if winIndex is 0 then
+      set resultCode to "no-dialog|0|" & my describeFront(frontName)
     else
       set modsClear to my waitForNoModifiers(50)
       if modsClear is false then
         set resultCode to "modifiers-held"
       else
-        -- The panel is a sheet (often nested) of one of the front app's windows, as in Go to Here.
-        set winIndex to my findDialogWindow(frontName)
-        if winIndex is 0 then
-          set resultCode to "no-dialog|0|" & my describeFront(frontName)
-        else
-          set baseDepth to my sheetDepth(frontName, winIndex)
-          tell application "System Events"
-            tell process frontName
-              keystroke "g" using {command down, shift down}
-            end tell
+        -- The panel is a sheet (often nested) of one of the host process's windows, as in Go to Here.
+        set baseDepth to my sheetDepth(frontName, winIndex)
+        tell application "System Events"
+          tell process frontName
+            keystroke "g" using {command down, shift down}
           end tell
+        end tell
 
-          -- Go to Folder is one sheet deeper than the panel. Waiting for that depth avoids typing into the panel's Search field.
-          set goDepth to my waitForDeeperSheet(frontName, winIndex, baseDepth, 100)
-          if goDepth is 0 then
-            set resultCode to "go-to-timeout"
+        -- Go to Folder is one sheet deeper than the panel. Waiting for that depth avoids typing into the panel's Search field.
+        set goDepth to my waitForDeeperSheet(frontName, winIndex, baseDepth, 100)
+        if goDepth is 0 then
+          set resultCode to "go-to-timeout"
+        else
+          my typePath(targetPath)
+          if (my sheetDepth(frontName, winIndex)) < goDepth then
+            set resultCode to "focus-lost"
           else
-            my typePath(targetPath)
-            set frontName2 to my frontProcessName()
-            if frontName2 is missing value or frontName2 is not frontName then
-              set resultCode to "focus-lost"
-            else if (my sheetDepth(frontName, winIndex)) < goDepth then
-              set resultCode to "focus-lost"
-            else
+            tell application "System Events"
+              tell process frontName
+                key code 36
+              end tell
+            end tell
+
+            delay 0.25
+            if (my sheetDepth(frontName, winIndex)) >= goDepth then
               tell application "System Events"
                 tell process frontName
-                  key code 36
+                  key code 53
                 end tell
               end tell
-
-              delay 0.25
-              if (my sheetDepth(frontName, winIndex)) >= goDepth then
-                tell application "System Events"
-                  tell process frontName
-                    key code 53
-                  end tell
-                end tell
-                set resultCode to "path-not-found"
-              else
-                set resultCode to "ok"
-              end if
+              set resultCode to "path-not-found"
+            else
+              set resultCode to "ok"
             end if
           end if
         end if
@@ -292,22 +286,25 @@ end waitForDeeperSheet
 
 on looksLikeDialog(el)
   if my hasDefaultAndCancel(el) then return true
-  return my checkButtons(el, my dialogButtonNames())
+  return my checkButtons(el, my dialogButtonNames(), 3)
 end looksLikeDialog
 
 -- Buttons sit directly in the element or inside (nested) splitter groups.
-on checkButtons(el, btnNames)
+on checkButtons(el, btnNames, depth)
+  if depth < 1 then return false
   tell application "System Events"
-    try
-      repeat with spGroup in splitter groups of el
-        if my checkButtons(spGroup, btnNames) then return true
-      end repeat
-    end try
     try
       repeat with aButton in buttons of el
         if btnNames contains (name of aButton) then return true
       end repeat
     end try
+    if depth > 1 then
+      try
+        repeat with spGroup in splitter groups of el
+          if my checkButtons(spGroup, btnNames, depth - 1) then return true
+        end repeat
+      end try
+    end if
   end tell
   return false
 end checkButtons
@@ -332,25 +329,29 @@ on joinList(parts, sep)
   return joined
 end joinList
 
--- Diagnostic only: what System Events can see of the front app when no dialog is recognised.
+-- Diagnostic only: what System Events can see when no dialog is recognised.
 on describeFront(procName)
   try
     tell application "System Events"
-      set out to "front=" & procName & " windows=" & (count of windows of process procName)
-      repeat with wi from 1 to (count of windows of process procName)
-        try
-          set w to window wi of process procName
-          set out to out & " [" & (name of w) & " / " & (subrole of w)
+      if procName is missing value then
+        set out to "front=none"
+      else
+        set out to "front=" & procName & " windows=" & (count of windows of process procName)
+        repeat with wi from 1 to (count of windows of process procName)
           try
-            set out to out & " depth=" & my sheetDepth(procName, wi)
-            set innerEl to my deepestSheet(procName, wi)
-            set out to out & " innerKids=" & my joinList(role of every UI element of innerEl, ",")
-            set out to out & " innerButtons=" & my joinList(name of every button of innerEl, ",")
-            set out to out & " innerSplitters=" & (count of splitter groups of innerEl)
+            set w to window wi of process procName
+            set out to out & " [" & (name of w) & " / " & (subrole of w)
+            try
+              set out to out & " depth=" & my sheetDepth(procName, wi)
+              set innerEl to my deepestSheet(procName, wi)
+              set out to out & " innerKids=" & my joinList(role of every UI element of innerEl, ",")
+              set out to out & " innerButtons=" & my joinList(name of every button of innerEl, ",")
+              set out to out & " innerSplitters=" & (count of splitter groups of innerEl)
+            end try
+            set out to out & "]"
           end try
-          set out to out & "]"
-        end try
-      end repeat
+        end repeat
+      end if
       return out
     end tell
   on error
@@ -378,15 +379,19 @@ end run
 export const DIALOG_DETECT_SCRIPT = [DIALOG_HEADER, DIALOG_DETECT_RUN, DIALOG_HANDLERS].join("\n\n");
 
 /**
- * Whether the app behind Raycast shows an Open/Save dialog. When that cannot be told (no permission, a script
- * error, a timeout) it answers true, so the action stays visible and running it explains what is missing.
+ * Whether the app behind Raycast shows an Open/Save dialog. A missing permission answers true, so the action
+ * stays visible and running it explains what is missing. Any other failure (script error, timeout) answers
+ * false: an action that shows without a dialog is worse than one that is briefly hidden.
  */
 export async function detectOpenDialog(run: OsascriptRunner): Promise<boolean> {
   try {
     const out = await run(["-e", DIALOG_DETECT_SCRIPT], DETECT_TIMEOUT_MS);
-    return out.stdout.trim() !== "no";
-  } catch {
-    return true;
+    const text = out.stdout.trim();
+    if (text === "yes") return true;
+    if (text.startsWith("unknown|")) return classifyDialogError(text) !== "no-dialog";
+    return false;
+  } catch (error) {
+    return classifyDialogError(error) !== "no-dialog";
   }
 }
 

@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { saveContentFlags } from "./content-flags-store";
 import { saveCustomCommands } from "./custom-command-store";
 import { CustomCommandsManager } from "./custom-commands-manager";
+import { CopyInfoActions } from "./copy-info-actions";
 import { FilePreview } from "./file-preview";
 import {
   refreshShell,
@@ -998,10 +999,29 @@ function ItemActions(props: {
     onTogglePreview,
   } = props;
   const dialogOpen = useDialogOpen();
+  // The selected row, or the folder shown in Raycast when the row is the ".." entry or a broken link.
+  const dialogTarget = row.isBroken || row.isParent ? currentPath : row.path;
+  const sendToDialog = (targetPath: string) => (
+    <Action
+      title="Use in Open/Save Dialog"
+      icon={Icon.AppWindow}
+      shortcut={{ modifiers: ["ctrl", "cmd"], key: "d" }}
+      onAction={async () => {
+        await sendPathToDialog(targetPath, runOsascript, {
+          closeMainWindow,
+          showHUD,
+          showToast: (opts) => showToast(opts as Toast.Options),
+          ToastStyleFailure: Toast.Style.Failure,
+          openAccessibilitySettings,
+          openAutomationSettings,
+        });
+      }}
+    />
+  );
 
   return (
     <ActionPanel>
-      {(!row.isBroken || props.extra) && (
+      {(!row.isBroken || props.extra || (dialogOpen && currentPath !== "")) && (
         <ActionPanel.Section>
           {!row.isBroken && (
             <>
@@ -1018,25 +1038,9 @@ function ItemActions(props: {
               <Action.OpenWith path={row.path} shortcut={{ modifiers: ["cmd"], key: "return" }} />
               {!row.isDirectory && <Action.ShowInFinder path={row.path} />}
               <Action.ToggleQuickLook />
-              {!row.isParent && dialogOpen && (
-                <Action
-                  title="Use in Open/Save Dialog"
-                  icon={Icon.AppWindow}
-                  shortcut={{ modifiers: ["ctrl", "cmd"], key: "d" }}
-                  onAction={async () => {
-                    await sendPathToDialog(row.path, runOsascript, {
-                      closeMainWindow,
-                      showHUD,
-                      showToast: (opts) => showToast(opts as Toast.Options),
-                      ToastStyleFailure: Toast.Style.Failure,
-                      openAccessibilitySettings,
-                      openAutomationSettings,
-                    });
-                  }}
-                />
-              )}
             </>
           )}
+          {dialogOpen && dialogTarget !== "" && sendToDialog(dialogTarget)}
           {props.extra}
         </ActionPanel.Section>
       )}
@@ -1053,8 +1057,7 @@ function ItemActions(props: {
             }}
           />
         )}
-        <Action.CopyToClipboard title="Copy Path" content={row.path} />
-        <Action.CopyToClipboard title="Copy Name" content={row.name} />
+        <CopyInfoActions row={row} />
         <Action.Push
           title="Rename"
           icon={Icon.Pencil}

@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { execFile } from "node:child_process";
 
 import type { MatchSpan } from "./content-match";
 
@@ -57,7 +58,7 @@ const LANGUAGE_BY_EXTENSION: Record<string, string> = {
 
 export type FilePreviewResult =
   | { kind: "folder" }
-  | { kind: "image"; markdown: string }
+  | { kind: "image"; markdown: string; dimensions: { width: number; height: number } | null }
   | { kind: "text"; markdown: string; truncated: boolean }
   | { kind: "empty" }
   | { kind: "binary" }
@@ -92,6 +93,26 @@ export function codeFence(text: string): string {
 export function imageMarkdown(target: string): string {
   const alt = path.basename(target).replace(/[\\[\]]/g, "\\$&");
   return `![${alt}](<${pathToFileURL(target).href}>)`;
+}
+
+export function parseSipsDimensions(output: string): { width: number; height: number } | null {
+  const width = /pixelWidth:\s*(\d+)/.exec(output);
+  const height = /pixelHeight:\s*(\d+)/.exec(output);
+  if (!width || !height) return null;
+  return { width: Number(width[1]), height: Number(height[1]) };
+}
+
+/** Pixel dimensions of an image via macOS sips; null when sips cannot read the file (e.g. SVG) or is slow. */
+async function imageDimensions(target: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    execFile("/usr/bin/sips", ["-g", "pixelWidth", "-g", "pixelHeight", target], { timeout: 1000 }, (error, stdout) => {
+      if (error) {
+        resolve(null);
+        return;
+      }
+      resolve(parseSipsDimensions(String(stdout)));
+    });
+  });
 }
 
 export function codeBlockMarkdown(text: string, target: string): string {
@@ -211,7 +232,9 @@ export async function readFilePreview(target: string): Promise<FilePreviewResult
     const stat = await fs.stat(target);
     if (stat.isDirectory()) return { kind: "folder" };
     if (!stat.isFile()) return { kind: "error", message: "Preview supports regular files only." };
-    if (isImageFile(target)) return { kind: "image", markdown: imageMarkdown(target) };
+    if (isImageFile(target)) {
+      return { kind: "image", markdown: imageMarkdown(target), dimensions: await imageDimensions(target) };
+    }
 
     const handle = await fs.open(target, "r");
     try {

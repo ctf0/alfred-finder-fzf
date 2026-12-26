@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { homedir } from "node:os";
 
 import { createIgnoreMatcher, loadIgnoreRules } from "./ignore";
 
@@ -34,6 +35,14 @@ export function formatBytes(bytes: number): string {
   }
   if (unit === 0) return `${Math.round(value)} B`;
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
+}
+
+/** Home-directory paths read as ~/... everywhere rows and metadata show them. */
+export function displayPath(target: string): string {
+  const home = homedir();
+  if (target === home) return "~";
+  if (target.startsWith(`${home}${path.sep}`)) return `~${target.slice(home.length)}`;
+  return target;
 }
 
 export function relativePath(root: string, absolutePath: string): string {

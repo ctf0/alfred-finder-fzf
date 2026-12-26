@@ -12,6 +12,7 @@ import {
   open,
   showHUD,
   showToast,
+  openExtensionPreferences,
   useNavigation,
 } from "@raycast/api";
 import { homedir } from "node:os";
@@ -37,6 +38,7 @@ import {
   createFolder,
   formatBytes,
   listCompletionEntries,
+  displayPath,
   normalizePath,
   renameEntry,
   sortRowsByMode,
@@ -72,13 +74,6 @@ function messageOf(error: unknown): string {
 
 function normalizeScope(value: string): Scope {
   return value === "home" || value === "everything" ? value : "finder";
-}
-
-export function displayPath(target: string): string {
-  const home = homedir();
-  if (target === home) return "~";
-  if (target.startsWith(`${home}${path.sep}`)) return `~${target.slice(home.length)}`;
-  return target;
 }
 
 function unescapeHintPath(hint: string): string {
@@ -1112,6 +1107,7 @@ function ItemActions(props: {
           shortcut={Keyboard.Shortcut.Common.Refresh}
           onAction={onRefresh}
         />
+        <Action title="Configure Extension…" icon={Icon.Gear} onAction={openExtensionPreferences} />
       </ActionPanel.Section>
     </ActionPanel>
   );

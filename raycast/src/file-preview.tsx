@@ -1,7 +1,7 @@
-import { List } from "@raycast/api";
+import { Color, List } from "@raycast/api";
 import { useEffect, useState } from "react";
 
-import { formatBytes } from "./lib/files";
+import { displayPath, formatBytes } from "./lib/files";
 import { fileInfoFromRow, formatSize, formatTimestamp, readFileInfo, type FileInfo } from "./lib/file-info";
 import {
   PREVIEW_MAX_BYTES,
@@ -46,11 +46,10 @@ function previewNote(row: Row, result: FilePreviewResult | null): string | null 
 }
 
 function previewMetadata(row: Row, result: FilePreviewResult | null, info: FileInfo) {
-  const { Label } = List.Item.Detail.Metadata;
+  const { Label, TagList } = List.Item.Detail.Metadata;
   const lineInfo = row.line !== null;
   const created = formatTimestamp(info.createdAt);
   const modified = formatTimestamp(info.modifiedAt);
-  const accessed = formatTimestamp(info.accessedAt);
   const note = previewNote(row, result);
   return (
     <List.Item.Detail.Metadata>
@@ -62,27 +61,40 @@ function previewMetadata(row: Row, result: FilePreviewResult | null, info: FileI
       <Label title="MIME Type" text={info.mimeType} />
       {lineInfo && <Label title="Line" text={String(row.line)} />}
       {lineInfo && row.column !== null && <Label title="Column" text={String(row.column)} />}
+      {result?.kind === "image" && result.dimensions !== null && (
+        <TagList title="Dimensions">
+          <TagList.Item text={`${result.dimensions.width} × ${result.dimensions.height}`} color={Color.Blue} />
+        </TagList>
+      )}
       {note !== null && <Label title="Preview" text={note} />}
 
       <Label title="Location" />
-      <Label title="Path" text={info.path} />
+      <Label title="Path" text={displayPath(info.path)} />
       {info.linkTarget !== null && <Label title="Link Target" text={info.linkTarget} />}
       {info.linkTarget === null && row.isBroken && <Label title="Link Target" text={row.linkTarget ?? "Unknown"} />}
 
-      {(created !== null || modified !== null || accessed !== null) && (
+      {(created !== null || modified !== null) && (
         <>
           <Label title="Timestamps" />
           {created !== null && <Label title="Created" text={created} />}
           {modified !== null && <Label title="Modified" text={modified} />}
-          {accessed !== null && <Label title="Accessed" text={accessed} />}
         </>
       )}
 
       {(info.modeOctal !== null || info.owner !== null || info.group !== null) && (
         <>
           <Label title="Permissions" />
-          {info.modeOctal !== null && <Label title="Mode" text={`${info.modeOctal} (${info.permissions ?? ""})`} />}
-          {info.owner !== null && <Label title="Owner" text={info.owner} />}
+          {info.modeOctal !== null && (
+            <TagList title="Mode">
+              <TagList.Item
+                text={`${info.modeOctal} (${info.permissions ?? ""})`}
+                color={info.permissions?.includes("w") ? Color.Green : Color.Yellow}
+              />
+            </TagList>
+          )}
+          {info.owner !== null && (
+            <Label title="Owner" text={info.owner === "root" ? { value: info.owner, color: Color.Red } : info.owner} />
+          )}
           {info.group !== null && <Label title="Group" text={info.group} />}
         </>
       )}

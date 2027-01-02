@@ -1,7 +1,5 @@
 # Finder Search
 
-Finder+fzf search for Alfred and Raycast.
-
 Type `fff` in Alfred to search from the front Finder folder with fzf.
 
 ### Requirements

@@ -1,10 +1,10 @@
 ALFRED_SRC := src
 ALFRED_OUT := Finder-fzf-Search.alfredworkflow
 
-.PHONY: alfred-build alfred-clean raycast-dialog-smoke
+.PHONY: build clean
 
-alfred-build: alfred-clean
+build: alfred-clean
 	cd $(ALFRED_SRC) && zip -ry ../$(notdir $(ALFRED_OUT)) . -x "*.DS_Store" -x ".*" -x ".*/"
 
-alfred-clean:
+clean:
 	rm -f $(ALFRED_OUT)
